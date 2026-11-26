@@ -248,3 +248,8 @@ app.listen(PORT, () => {
   console.log(`API de Chamados de T.I. rodando em http://localhost:${PORT}${BASE}`);
 });
 
+
+//  [FLUXO] (Azul): Entradas de dados, requisições (req.body, req.query), leitura de arquivos/APIs.
+// [TRANSF] (Verde): Regras de negócio, filtros (.filter(), .map()), normalização (toUpperCase()), parsing.
+// [ERRO] (Vermelho): Validações críticas, exceções (400, 404, 500), pontos de falha ou try/catch.
+
