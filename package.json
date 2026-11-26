@@ -7,10 +7,17 @@
     "start": "node server.js",
     "test": "./testes_automacao.sh"
   },
-  "keywords": ["express", "nodejs", "rest", "senai", "pbe1", "debian"],
+  "keywords": [
+    "express",
+    "nodejs",
+    "rest",
+    "senai",
+    "pbe1",
+    "debian"
+  ],
   "author": "Erick Simionato Santos e Arthur Walcafre Oliveira",
   "license": "ISC",
   "dependencies": {
-    "express": "^4.19.2"
+    "express": "^4.22.3"
   }
 }
