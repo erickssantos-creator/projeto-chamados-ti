@@ -289,6 +289,42 @@ app.delete(`${BASE}/chamados/:id`, (req, res) => {
   res.status(200).json({ mensagem: 'Chamado removido com sucesso', chamado: removido });
 });
 
+// =====================================================
+//               3. DASHBOARD ANALÍTICO (BÔNUS)
+// =====================================================
+
+// [FLUXO] Entrada GET para retornar indicadores consolidados da operação
+app.get(`${BASE}/dashboard`, (req, res) => {
+  // [TRANSF] Agrega chamados por status, por prioridade e calcula taxa de resolução
+  const totalChamados = chamados.length;
+  const porStatus = chamados.reduce((acc, c) => {
+    acc[c.status] = (acc[c.status] || 0) + 1;
+    return acc;
+  }, {});
+
+  const porPrioridade = chamados.reduce((acc, c) => {
+    acc[c.prioridade] = (acc[c.prioridade] || 0) + 1;
+    return acc;
+  }, {});
+
+  const fechados = porStatus.FECHADO || 0;
+  const taxaResolucao = totalChamados > 0
+    ? `${((fechados / totalChamados) * 100).toFixed(1)}%`
+    : '0.0%';
+
+  // [FLUXO] Saída do resumo executivo em JSON (HTTP 200)
+  res.status(200).json({
+    resumo: {
+      totalTecnicos: tecnicos.length,
+      totalChamados,
+      chamadosSemTecnico: chamados.filter((c) => c.tecnicoId === null).length,
+      taxaResolucao,
+    },
+    porStatus,
+    porPrioridade,
+  });
+});
+
 // ---------- Tratamento de Erros Inexistentes / Payload ----------
 // [ERRO] Fallback para rotas inexistentes (HTTP 404)
 app.use((req, res) => {
