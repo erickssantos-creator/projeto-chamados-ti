@@ -1,38 +1,4 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>API de Chamados de Suporte T.I.</title>
-<style>
-:root{--bg:#fff;--ink:#1f2328;--mute:#59636e;--link:#0969da;--rule:#d1d9e0;--soft:#f6f8fa}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--ink:#f0f6fc;--mute:#9198a1;--link:#4493f8;--rule:#3d444d;--soft:#151b23}}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
-main{max-width:1012px;margin:0 auto;padding:2rem 1.5rem 4rem}
-header{text-align:center;margin-bottom:1.5rem}
-h1{font-size:2rem;margin:0 0 1rem;padding-bottom:.3em;border-bottom:1px solid var(--rule)}
-h2{font-size:1.75rem;margin:2.2rem 0 1rem;padding-bottom:.3em;border-bottom:1px solid var(--rule)}
-h3{font-size:1.4rem;margin:2rem 0 1rem;padding-bottom:.3em;border-bottom:1px solid var(--rule)}
-p,ul,ol,table,pre{margin:0 0 1rem}
-a{color:var(--link)}
-li+li{margin-top:.25rem}
-.bd img{height:20px;margin:0 2px;vertical-align:middle}
-code{font:85% ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",Menlo,monospace;background:var(--soft);padding:.2em .4em;border-radius:6px}
-pre{background:var(--soft);padding:1rem;border-radius:6px;overflow:auto;line-height:1.45}
-pre code{background:none;padding:0;font-size:85%}
-table{border-collapse:collapse;display:block;overflow:auto;max-width:100%}
-th,td{padding:6px 13px;border:1px solid var(--rule);text-align:left;vertical-align:top}
-tr:nth-child(2n) td{background:var(--soft)}
-th{font-weight:600}
-hr{border:0;border-top:1px solid var(--rule);margin:1.5rem 0}
-.m{display:inline-block;min-width:3.9rem;text-align:center;font:600 .72rem ui-monospace,Menlo,Consolas,monospace;padding:.15rem .4rem;border-radius:4px;color:#fff}
-.get{background:#1d6fb8}.post{background:#1a7f4b}.put{background:#9a5800}.patch{background:#7a4bb5}.del{background:#b3302b}
-.eq{color:var(--mute);text-align:center}
-</style>
-</head>
-<body>
+
 
 <main>
 <header>
