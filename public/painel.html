@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel dos Técnicos · T.I.</title>
+<style>
+  :root {
+    --bg: #14161a; --card: #1d2026; --line: #2d3138; --txt: #e8e9ec; --mut: #8b909a;
+    --org: #ff8700; --cyn: #22a6ff; --amb: #ffb020; --ok: #1fd88c; --err: #ff4d4d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px; background: var(--bg); color: var(--txt);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    max-width: 1100px; margin: 0 auto 18px;
+  }
+  .marca { color: var(--org); font-weight: 700; font-size: 13px; letter-spacing: .08em; }
+  h1 { margin: 2px 0 0; font-size: 22px; }
+  .status { font-size: 13px; color: var(--mut); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--err); }
+  .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+  .kpis { max-width: 1100px; margin: 0 auto 16px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .kpi span { display: block; font-size: 12px; color: var(--mut); }
+  .kpi b { font-size: 28px; }
+
+  .grid { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .card h2 { margin: 0 0 4px; font-size: 15px; color: var(--org); }
+  .card small { color: var(--mut); display: block; margin-bottom: 16px; }
+
+  /* Gráficos 1 e 2: barras horizontais */
+  .linha { display: grid; grid-template-columns: 110px 1fr 70px; gap: 10px; align-items: center; margin: 12px 0; font-size: 13px; }
+  .trilho { height: 20px; background: var(--bg); border-radius: 6px; overflow: hidden; }
+  .barra { height: 100%; width: 0; border-radius: 6px; transition: width .6s ease; }
+  .val { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Gráfico 3: estilo termgraph (terminal) */
+  .term {
+    background: #0c0d10; border: 1px solid var(--line); border-radius: 8px; padding: 14px;
+    font: 13px/1.9 ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+    color: var(--cyn); white-space: pre; overflow-x: auto;
+  }
+  .term .rot { color: var(--txt); }
+  footer { max-width: 1100px; margin: 18px auto 0; font-size: 12px; color: var(--mut); }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="marca">◆ BINÁRIO TECH · IT SUPPORT INTELLIGENCE</div>
+      <h1>Painel dos Técnicos</h1>
+    </div>
+    <div class="status"><span class="dot" id="dot"></span><span id="estado">Conectando…</span></div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><span>TOTAL DE CHAMADOS</span><b id="k-total">–</b></div>
+    <div class="kpi"><span>EM ABERTO</span><b id="k-aberto" style="color:var(--cyn)">–</b></div>
+    <div class="kpi"><span>EM ANDAMENTO</span><b id="k-andamento" style="color:var(--amb)">–</b></div>
+    <div class="kpi"><span>TAXA DE RESOLUÇÃO</span><b id="k-taxa" style="color:var(--ok)">–</b></div>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <h2>GRÁFICO 1 · DISTRIBUIÇÃO POR STATUS</h2>
+      <small>Quantidade de chamados em cada status</small>
+      <div id="g1"></div>
+    </article>
+
+    <article class="card">
+      <h2>GRÁFICO 2 · DISTRIBUIÇÃO POR PRIORIDADE</h2>
+      <small>Criticidade dos chamados</small>
+      <div id="g2"></div>
+    </article>
+
+    <article class="card">
+      <h2>GRÁFICO 3 · VISÃO TERMGRAPH</h2>
+      <small>Mesmo formato do gráfico Python do terminal</small>
+      <div class="term" id="g3"></div>
+    </article>
+  </section>
+
+  <footer>Atualização automática em tempo real · última: <span id="ultima">–</span></footer>
+
+<script>
+  // [FLUXO] URLs relativas: funcionam em localhost e em 10.85.198.243
+  const API_DASH = '/api/v1/dashboard';
+  const API_STREAM = '/api/v1/stream';
+
+  const STATUS = [
+    { chave: 'ABERTO',       cor: 'var(--cyn)' },
+    { chave: 'EM_ANDAMENTO', cor: 'var(--amb)' },
+    { chave: 'FECHADO',      cor: 'var(--ok)'  },
+  ];
+  const PRIORIDADES = [
+    { chave: 'ALTA',  cor: 'var(--err)' },
+    { chave: 'MEDIA', cor: 'var(--org)' },
+    { chave: 'BAIXA', cor: 'var(--cyn)' },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+
+  // [TRANSF] Desenha barras horizontais; cria as linhas uma vez e só altera a largura (animação suave)
+  function desenharBarras(idEl, itens, contagem, total) {
+    const el = $(idEl);
+    if (!el.children.length) {
+      el.innerHTML = itens.map((i) => `
+        <div class="linha" data-k="${i.chave}">
+          <span>${i.chave}</span>
+          <div class="trilho"><div class="barra" style="background:${i.cor}"></div></div>
+          <span class="val"></span>
+        </div>`).join('');
+    }
+    itens.forEach((i) => {
+      const qtd = contagem[i.chave] || 0;
+      const pct = total > 0 ? Math.round((qtd * 100) / total) : 0;
+      const linha = el.querySelector(`[data-k="${i.chave}"]`);
+      linha.querySelector('.barra').style.width = pct + '%';
+      linha.querySelector('.val').textContent = `${qtd} (${pct}%)`;
+    });
+  }
+
+  // [TRANSF] Monta o gráfico de blocos ▇ no mesmo estilo do termgraph
+  function desenharTermgraph(contagem) {
+    const max = Math.max(1, ...STATUS.map((s) => contagem[s.chave] || 0));
+    const largura = 14;
+    $('g3').innerHTML = STATUS.map((s) => {
+      const qtd = contagem[s.chave] || 0;
+      const blocos = '▇'.repeat(Math.round((qtd * largura) / max));
+      return `<span class="rot">${s.chave.padEnd(13)}</span> ${blocos} ${qtd}`;
+    }).join('\n');
+  }
+
+  // [FLUXO] Busca os indicadores na API e redesenha os 3 gráficos
+  async function atualizar() {
+    try {
+      const resp = await fetch(API_DASH, { cache: 'no-store' });
+      // [ERRO] Resposta diferente de 200
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const d = await resp.json();
+
+      const total = d.resumo.totalChamados;
+      $('k-total').textContent = total;
+      $('k-aberto').textContent = d.porStatus.ABERTO || 0;
+      $('k-andamento').textContent = d.porStatus.EM_ANDAMENTO || 0;
+      $('k-taxa').textContent = d.resumo.taxaResolucao;
+
+      desenharBarras('g1', STATUS, d.porStatus, total);
+      desenharBarras('g2', PRIORIDADES, d.porPrioridade, total);
+      desenharTermgraph(d.porStatus);
+
+      $('ultima').textContent = new Date().toLocaleTimeString('pt-BR');
+    } catch (err) {
+      // [ERRO] API fora do ar: mantém os últimos dados e sinaliza
+      $('dot').classList.remove('on');
+      $('estado').textContent = 'Sem conexão com a API';
+    }
+  }
+
+  // [FLUXO] Tempo real: o servidor avisa via SSE quando um chamado é criado/alterado/removido
+  function conectar() {
+    const fonte = new EventSource(API_STREAM);
+    fonte.onopen = () => {
+      $('dot').classList.add('on');
+      $('estado').textContent = 'Ao vivo';
+      atualizar();
+    };
+    fonte.addEventListener('atualizar', atualizar);
+    // [ERRO] O EventSource reconecta sozinho; só refletimos o estado na tela
+    fonte.onerror = () => {
+      $('dot').classList.remove('on');
+      $('estado').textContent = 'Reconectando…';
+    };
+  }
+
+  atualizar();
+  conectar();
+  // [FLUXO] Rede de segurança: atualiza a cada 10 s mesmo se o SSE falhar (proxy, etc.)
+  setInterval(atualizar, 10000);
+</script>
+</body>
+</html>

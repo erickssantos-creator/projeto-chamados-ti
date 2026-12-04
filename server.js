@@ -3,10 +3,31 @@ const app = express();
 const PORT = 3009;
 const BASE = '/api/v1';
 
+const path = require('path');
+
 // [FLUXO] Middleware de entrada: faz parsing do JSON e garante req.body inicializado
 app.use(express.json());
 app.use((req, res, next) => {
   req.body = req.body || {};
+  next();
+});
+
+// ---------- Tempo real (Server-Sent Events) para o painel dos técnicos ----------
+const clientesSSE = new Set();
+
+// [FLUXO] Avisa todos os painéis abertos que os dados mudaram
+const avisarPaineis = () => {
+  clientesSSE.forEach((client) => client.write('event: atualizar\ndata: {}\n\n'));
+};
+
+// [FLUXO] Toda escrita (POST/PUT/PATCH/DELETE) bem-sucedida na API dispara a atualização dos painéis
+app.use((req, res, next) => {
+  if (req.method !== 'GET') {
+    res.on('finish', () => {
+      // [ERRO] Respostas 4xx/5xx não alteraram dados, então não notificam
+      if (res.statusCode < 400) avisarPaineis();
+    });
+  }
   next();
 });
 
@@ -325,6 +346,37 @@ app.get(`${BASE}/dashboard`, (req, res) => {
   });
 });
 
+// =====================================================
+//        4. PÁGINAS WEB (acesso pelo Chrome via IP)
+// =====================================================
+
+// [FLUXO] Stream SSE: o painel dos técnicos fica conectado e recebe um aviso a cada mudança
+app.get(`${BASE}/stream`, (req, res) => {
+  res.set({
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache',
+    Connection: 'keep-alive',
+  });
+  res.flushHeaders();
+  res.write('retry: 3000\n\n');
+  clientesSSE.add(res);
+  // [ERRO] Remove o cliente da lista quando o navegador fecha a aba ou perde a conexão
+  req.on('close', () => clientesSSE.delete(res));
+});
+
+// [FLUXO] URL 1: formulário simples para abrir chamados -> http://10.85.198.243:3009/abrir
+app.get('/abrir', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'abrir.html'));
+});
+
+// [FLUXO] URL 2: painel dos técnicos com os 3 gráficos -> http://10.85.198.243:3009/painel
+app.get('/painel', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'painel.html'));
+});
+
+// [FLUXO] Raiz redireciona para o formulário de abertura
+app.get('/', (req, res) => res.redirect('/abrir'));
+
 // ---------- Tratamento de Erros Inexistentes / Payload ----------
 // [ERRO] Fallback para rotas inexistentes (HTTP 404)
 app.use((req, res) => {
@@ -342,6 +394,8 @@ app.use((err, req, res, next) => {
 // [FLUXO] Inicializa o servidor HTTP na porta configurada
 app.listen(PORT, () => {
   console.log(`API de Chamados de T.I. rodando em http://localhost:${PORT}${BASE}`);
+  console.log(`Abrir chamado:   http://10.85.198.243:${PORT}/abrir`);
+  console.log(`Painel técnicos: http://10.85.198.243:${PORT}/painel`);
 });
 
 // [FLUXO] (Azul): Entradas de dados, requisições (req.body, req.query), leitura de arquivos/APIs.
